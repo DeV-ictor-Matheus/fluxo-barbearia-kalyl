@@ -13,6 +13,16 @@ jobs:
   backend:
     runs-on: ubuntu-latest
 
+    # Ambiente dummy do CI de backend. Nenhum comando conecta ao banco:
+    # os testes são de função pura, e prisma generate só resolve as
+    # variáveis (não conecta). Declaradas no nível do job para que TODOS
+    # os steps herdem — incluindo o postinstall (prisma generate) que o
+    # npm ci dispara automaticamente durante a instalação.
+    env:
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/db"
+      DIRECT_URL: "postgresql://user:pass@localhost:5432/db"
+      SUPABASE_URL: "https://dummy.supabase.co"
+
     # Como o código vive em backend/, todos os comandos "run"
     # deste job executam DENTRO dessa pasta.
     defaults:
@@ -31,19 +41,16 @@ jobs:
           node-version: "22"
 
       # 3. Instala as dependências de forma limpa e reproduzível.
+      #    O npm ci dispara o postinstall (prisma generate), que lê o
+      #    prisma.config.ts e exige DIRECT_URL — herdada do env do job.
       - name: Instalar dependências
         run: npm ci
 
-      # 4. Gera o Prisma Client (precisa existir pra o código compilar).
-      #    O generate NÃO conecta no banco — só valida a config — então
-      #    URLs dummy bastam. O Prisma 7 lê DATABASE_URL (adapter, runtime)
-      #    e DIRECT_URL (config, migrations); ambas precisam existir aqui,
-      #    mesmo que falsas, senão o config estoura PrismaConfigEnvError.
+      # 4. Gera o Prisma Client explicitamente (rede de segurança).
+      #    Redundante com o postinstall acima, mas idempotente e barato:
+      #    garante o client mesmo que o comportamento do install mude.
       - name: Gerar Prisma Client
         run: npx prisma generate
-        env:
-          DATABASE_URL: "postgresql://user:pass@localhost:5432/db"
-          DIRECT_URL: "postgresql://user:pass@localhost:5432/db"
 
       # 5. Verifica o estilo e as boas práticas do código.
       - name: Rodar o lint
@@ -54,15 +61,11 @@ jobs:
         run: npm run type-check
 
       # 7. Roda os testes. Se algum falhar, o workflow falha (fica vermelho).
-      #    Envs dummy garantem que qualquer módulo importado durante a suíte
-      #    (ex.: db.ts, requireAuth.ts) resolva suas variáveis sem quebrar
-      #    no import. Os testes são de funções puras e não tocam a rede.
+      #    Os testes são de funções puras e não tocam a rede; o env dummy
+      #    do job garante que qualquer módulo importado (ex.: db.ts,
+      #    requireAuth.ts) resolva suas variáveis sem quebrar no import.
       - name: Rodar os testes
         run: npm test
-        env:
-          DATABASE_URL: "postgresql://user:pass@localhost:5432/db"
-          DIRECT_URL: "postgresql://user:pass@localhost:5432/db"
-          SUPABASE_URL: "https://dummy.supabase.co"
 
   # Job do frontend. Sem Prisma e sem banco — o front não tem nada disso.
   frontend:
