@@ -7,7 +7,10 @@
     "test": "vitest run",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "build": "prisma generate && tsc && cp -r src/generated dist/generated",
+    "start": "node dist/server.js",
+    "postinstall": "prisma generate"
   },
   "keywords": [],
   "author": "",
