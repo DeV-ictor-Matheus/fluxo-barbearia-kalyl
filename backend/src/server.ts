@@ -136,7 +136,9 @@ app.get("/relatorio", requireAuth, async (req, res) => {
 
 app.use(errorHandler);
 
-const PORTA = 3333;
+// Railway (e qualquer host) injeta a porta via process.env.PORT em runtime.
+// Fallback para 3333 preserva o dev local, onde PORT não está definida.
+const PORTA = Number(process.env.PORT) || 3333;
 app.listen(PORTA, () => {
-  console.log(`🚀 Servidor rodando em http://localhost:${PORTA}`);
+  console.log(`🚀 Servidor rodando na porta ${PORTA}`);
 });
