@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://fluxo-barbearia-kalyl-production.up.railway.app/:path*"
+    }
+  ]
+}
